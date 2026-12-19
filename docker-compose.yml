@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: otw
+      TZ: Asia/Jakarta
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/2-seed.sql
+
+  web:
+    build: ./docker
+    volumes:
+      - ./:/var/www/html/otw
+    ports:
+      - "8080:80"
+    depends_on:
+      - db
+
+  frontend:
+    image: node:24
+    user: "1000:1000"
+    working_dir: /app/frontend
+    environment:
+      HOME: /tmp
+      API_SERVER: http://web
+    command: sh -c "npm install && npm run dev -- --host"
+    volumes:
+      - ./:/app
+    ports:
+      - "5173:5173"
+    depends_on:
+      - web
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    environment:
+      PMA_HOST: db
+      PMA_USER: root
+      PMA_PASSWORD: ""
+    ports:
+      - "8081:80"
+    depends_on:
+      - db
